@@ -83,9 +83,12 @@ class GenerateCodeAction : AnAction() {
                                     if (editor.isDisposed || !rangeMarker.isValid) return@Runnable
                                     val safeOffset = rangeMarker.startOffset.coerceAtMost(document.textLength)
                                     document.insertString(safeOffset, textToInsert)
-                                    val endOffset = (safeOffset + textToInsert.length).coerceAtMost(document.textLength)
-                                    editor.caretModel.moveToOffset(endOffset)
-                                    editor.scrollingModel.scrollToCaret(ScrollType.RELATIVE)
+                                    // TODO: Get state of setting "move caret"
+                                    if (ACompleteSettings.instance.state.moveCaretAfterFinished) {
+                                        val endOffset = (safeOffset + textToInsert.length).coerceAtMost(document.textLength)
+                                        editor.caretModel.moveToOffset(endOffset)
+                                        editor.scrollingModel.scrollToCaret(ScrollType.RELATIVE)
+                                    }
                                 }
                             )
                         } finally {

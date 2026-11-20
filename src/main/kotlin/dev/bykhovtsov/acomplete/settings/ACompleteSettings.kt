@@ -25,7 +25,8 @@ class ACompleteSettings : PersistentStateComponent<ACompleteSettings.State> {
         var headerSearchDepthPreset: String = DEPTH_PRESET_3,
         var customHeaderSearchDepth: Int = 5,
         var includeQuoteHeaders: Boolean = true,
-        var includeAngleHeaders: Boolean = true
+        var includeAngleHeaders: Boolean = true,
+        var moveCaretAfterFinished: Boolean = false
     ) {
         fun getEffectiveDepth(): Int {
             if (!includeHeadersEnabled) return 0

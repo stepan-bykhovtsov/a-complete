@@ -10,7 +10,7 @@ import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.columns
 import com.intellij.ui.dsl.builder.panel
 import dev.bykhovtsov.acomplete.service.ACompleteService
-import dev.bykhovtsov.acomplete.util.ACompleteBundle
+import dev.bykhovtsov.acomplete.util.ACompleteBundle.message
 import java.awt.Font
 import javax.swing.DefaultComboBoxModel
 import javax.swing.JComboBox
@@ -35,67 +35,75 @@ class ACompleteConfigurable : SearchableConfigurable {
     }
 
     // C / C++ Header Context UI components
-    private val includeHeadersCheckBox = JBCheckBox(ACompleteBundle.message("settings.includeHeaders.label"))
+    private val includeHeadersCheckBox = JBCheckBox(message("settings.includeHeaders.label"))
     private val headerDepthComboBox = JComboBox(ACompleteSettings.DEPTH_PRESETS)
     private val customDepthField = JBTextField()
-    private val includeQuoteHeadersCheckBox = JBCheckBox(ACompleteBundle.message("settings.includeQuoteHeaders.label"))
-    private val includeAngleHeadersCheckBox = JBCheckBox(ACompleteBundle.message("settings.includeAngleHeaders.label"))
+    private val includeQuoteHeadersCheckBox = JBCheckBox(message("settings.includeQuoteHeaders.label"))
+    private val includeAngleHeadersCheckBox = JBCheckBox(message("settings.includeAngleHeaders.label"))
+
+    private val moveCaret = JBCheckBox(message("settings.additional.afterDone.moveToCaret"))
 
     override fun getId(): String = "dev.bykhovtsov.acomplete.settings.ACompleteConfigurable"
 
-    override fun getDisplayName(): String = ACompleteBundle.message("settings.display.name")
+    override fun getDisplayName(): String = message("settings.display.name")
 
     override fun createComponent(): JComponent {
         val rootPanel = panel {
-            group(ACompleteBundle.message("settings.group.api")) {
-                row(ACompleteBundle.message("settings.apiKey.label")) {
+            group(message("settings.group.api")) {
+                row(message("settings.apiKey.label")) {
                     cell(apiKeyField)
                         .columns(35)
-                        .comment(ACompleteBundle.message("settings.apiKey.comment"))
+                        .comment(message("settings.apiKey.comment"))
                 }
-                row(ACompleteBundle.message("settings.model.label")) {
+                row(message("settings.model.label")) {
                     cell(modelComboBox)
-                        .comment(ACompleteBundle.message("settings.model.comment"))
-                    button(ACompleteBundle.message("settings.refreshModels.button")) {
+                        .comment(message("settings.model.comment"))
+                    button(message("settings.refreshModels.button")) {
                         refreshModelsList()
                     }
                     cell(modelsStatusLabel)
                 }
-                row(ACompleteBundle.message("settings.apiBaseUrl.label")) {
+                row(message("settings.apiBaseUrl.label")) {
                     cell(apiBaseUrlField)
                         .columns(35)
-                        .comment(ACompleteBundle.message("settings.apiBaseUrl.comment"))
+                        .comment(message("settings.apiBaseUrl.comment"))
                 }
-                row(ACompleteBundle.message("settings.timeout.label")) {
+                row(message("settings.timeout.label")) {
                     cell(timeoutField)
                         .columns(10)
-                        .comment(ACompleteBundle.message("settings.timeout.comment"))
+                        .comment(message("settings.timeout.comment"))
                 }
                 row {
-                    button(ACompleteBundle.message("settings.testConnection.button")) {
+                    button(message("settings.testConnection.button")) {
                         runConnectionTest()
                     }
                     cell(testStatusLabel)
                 }
             }
 
-            group(ACompleteBundle.message("settings.group.cHeaderContext")) {
+            group(message("settings.group.cHeaderContext")) {
                 row {
                     cell(includeHeadersCheckBox)
-                        .comment(ACompleteBundle.message("settings.includeHeaders.comment"))
+                        .comment(message("settings.includeHeaders.comment"))
                 }
-                row(ACompleteBundle.message("settings.headerDepth.label")) {
+                row(message("settings.headerDepth.label")) {
                     cell(headerDepthComboBox)
-                        .comment(ACompleteBundle.message("settings.headerDepth.comment"))
+                        .comment(message("settings.headerDepth.comment"))
                     cell(customDepthField)
                         .columns(5)
-                        .comment(ACompleteBundle.message("settings.customDepth.comment"))
+                        .comment(message("settings.customDepth.comment"))
                 }
-                row(ACompleteBundle.message("settings.includeTypes.label")) {
+                row(message("settings.includeTypes.label")) {
                     cell(includeQuoteHeadersCheckBox)
-                        .comment(ACompleteBundle.message("settings.includeQuoteHeaders.comment"))
+                        .comment(message("settings.includeQuoteHeaders.comment"))
                     cell(includeAngleHeadersCheckBox)
-                        .comment(ACompleteBundle.message("settings.includeAngleHeaders.comment"))
+                        .comment(message("settings.includeAngleHeaders.comment"))
+                }
+            }
+
+            group(message("settings.group.additional")) {
+                row(message("settings.additional.afterDone")) {
+                    cell(moveCaret)
                 }
             }
         }
@@ -113,22 +121,22 @@ class ACompleteConfigurable : SearchableConfigurable {
         val url = apiBaseUrlField.text.trim().ifEmpty { ACompleteSettings.DEFAULT_API_BASE_URL }
 
         if (key.isEmpty()) {
-            testStatusLabel.text = ACompleteBundle.message("settings.testConnection.emptyKey")
+            testStatusLabel.text = message("settings.testConnection.emptyKey")
             testStatusLabel.foreground = JBColor.RED
             return
         }
 
-        testStatusLabel.text = ACompleteBundle.message("settings.testConnection.testing")
+        testStatusLabel.text = message("settings.testConnection.testing")
         testStatusLabel.foreground = JBColor.GRAY
 
         ApplicationManager.getApplication().executeOnPooledThread {
             val result = ACompleteService.instance.testConnection(key, model, url)
             ApplicationManager.getApplication().invokeLater {
                 if (result.isSuccess) {
-                    testStatusLabel.text = ACompleteBundle.message("settings.testConnection.success", result.latencyMs)
+                    testStatusLabel.text = message("settings.testConnection.success", result.latencyMs)
                     testStatusLabel.foreground = JBColor(0x28a745, 0x5cb85c)
                 } else {
-                    testStatusLabel.text = ACompleteBundle.message("settings.testConnection.failed", result.errorMessage ?: "Unknown error")
+                    testStatusLabel.text = message("settings.testConnection.failed", result.errorMessage ?: "Unknown error")
                     testStatusLabel.foreground = JBColor.RED
                 }
             }
@@ -154,6 +162,8 @@ class ACompleteConfigurable : SearchableConfigurable {
         if (includeQuoteHeadersCheckBox.isSelected != state.includeQuoteHeaders) return true
         if (includeAngleHeadersCheckBox.isSelected != state.includeAngleHeaders) return true
 
+        if (moveCaret.isSelected != state.moveCaretAfterFinished) return true
+
         return false
     }
 
@@ -175,13 +185,15 @@ class ACompleteConfigurable : SearchableConfigurable {
         customDepthField.text.toIntOrNull()?.let { state.customHeaderSearchDepth = it.coerceIn(1, 1000) }
         state.includeQuoteHeaders = includeQuoteHeadersCheckBox.isSelected
         state.includeAngleHeaders = includeAngleHeadersCheckBox.isSelected
+
+        state.moveCaretAfterFinished = moveCaret.isSelected
     }
 
     private fun refreshModelsList() {
         val url = apiBaseUrlField.text.trim().ifEmpty { ACompleteSettings.DEFAULT_API_BASE_URL }
         val key = String(apiKeyField.password).trim().ifEmpty { ACompleteCredentials.getApiKey() ?: "" }
 
-        modelsStatusLabel.text = ACompleteBundle.message("settings.refreshModels.loading")
+        modelsStatusLabel.text = message("settings.refreshModels.loading")
         modelsStatusLabel.foreground = JBColor.GRAY
 
         ApplicationManager.getApplication().executeOnPooledThread {
@@ -189,12 +201,12 @@ class ACompleteConfigurable : SearchableConfigurable {
                 val models = ACompleteService.instance.fetchModels(url, key)
                 ApplicationManager.getApplication().invokeLater {
                     updateModelComboBox(models)
-                    modelsStatusLabel.text = ACompleteBundle.message("settings.refreshModels.success", models.size)
+                    modelsStatusLabel.text = message("settings.refreshModels.success", models.size)
                     modelsStatusLabel.foreground = JBColor(0x28a745, 0x5cb85c)
                 }
             } catch (ex: Exception) {
                 ApplicationManager.getApplication().invokeLater {
-                    modelsStatusLabel.text = ACompleteBundle.message("settings.refreshModels.failed", ex.message ?: "Error")
+                    modelsStatusLabel.text = message("settings.refreshModels.failed", ex.message ?: "Error")
                     modelsStatusLabel.foreground = JBColor.RED
                 }
             }
@@ -236,6 +248,7 @@ class ACompleteConfigurable : SearchableConfigurable {
         customDepthField.text = state.customHeaderSearchDepth.toString()
         includeQuoteHeadersCheckBox.isSelected = state.includeQuoteHeaders
         includeAngleHeadersCheckBox.isSelected = state.includeAngleHeaders
+        moveCaret.isSelected = state.moveCaretAfterFinished
         updateHeadersUiState()
     }
 
@@ -258,5 +271,6 @@ class ACompleteConfigurable : SearchableConfigurable {
         customDepthField.isEnabled = enabled && isCustom
         includeQuoteHeadersCheckBox.isEnabled = enabled
         includeAngleHeadersCheckBox.isEnabled = enabled
+        moveCaret.isEnabled = enabled
     }
 }
