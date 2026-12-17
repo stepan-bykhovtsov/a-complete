@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugins>
+  <plugin id="dev.bykhovtsov.acomplete"
+          url="https://github.com/stepan-bykhovtsov/a-complete/releases/download/v0.3.0/a-complete-0.3.0.zip"
+          version="0.3.0">
+    <name>A-Complete</name>
+    <description><![CDATA[
+      <h2>A-Complete — Fast, Minimalist AI Code Completion</h2>
+      <p>
+        Write code at lightning speed with AI assistance directly in your editor.
+        Press <b>Ctrl+Alt+\</b> on any comment or prompt line, and the generated code is inserted right below within ~1.5 seconds.
+      </p>
+    ]]></description>
+    <vendor url="https://github.com/stepan-bykhovtsov/a-complete">Stepan Bykhovtsov</vendor>
+    <idea-version since-build="262"/>
+  </plugin>
+</plugins>

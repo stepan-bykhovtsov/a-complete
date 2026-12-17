@@ -25,7 +25,14 @@
 ## Quick Start
 
 ### 1. Installation
-Install the plugin from the JetBrains Marketplace (or build and install from disk).
+Install the plugin from the JetBrains Marketplace, or configure automatic updates via the custom plugin repository:
+1. Open **Settings / Preferences** (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> or <kbd>⌘</kbd> + <kbd>,</kbd>) &rarr; **Plugins**.
+2. Click the gear icon (&nbsp;&#9881;&nbsp;) &rarr; **Manage Plugin Repositories...**
+3. Add:
+   ```text
+   https://raw.githubusercontent.com/stepan-bykhovtsov/a-complete/master/updatePlugins.xml
+   ```
+4. Search for **A-Complete** in the **Marketplace** tab and click **Install**. Future releases will be delivered automatically via the IDE's built-in plugin updater.
 
 ### 2. Configure Your API Key
 1. Open **Settings / Preferences** (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> or <kbd>⌘</kbd> + <kbd>,</kbd>).
