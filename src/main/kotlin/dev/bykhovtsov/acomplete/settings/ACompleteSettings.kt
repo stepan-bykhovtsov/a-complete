@@ -6,6 +6,17 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
 
+enum class VisualFeedbackMode {
+    SILENT,
+    STATUS_BAR,
+    PROGRESS_BAR
+}
+
+enum class PromptCommentHandling {
+    MANUAL_DELETE,
+    AUTO_DELETE
+}
+
 @Service(Service.Level.APP)
 @State(
     name = "dev.bykhovtsov.acomplete.settings.ACompleteSettings",
@@ -25,7 +36,13 @@ class ACompleteSettings : PersistentStateComponent<ACompleteSettings.State> {
         var headerSearchDepthPreset: String = DEPTH_PRESET_3,
         var customHeaderSearchDepth: Int = 5,
         var includeQuoteHeaders: Boolean = true,
-        var includeAngleHeaders: Boolean = true
+        var includeAngleHeaders: Boolean = true,
+        var moveCaretAfterFinished: Boolean = false,
+
+        // Visual Indication & Stealth Mode Settings
+        var normalFeedbackMode: VisualFeedbackMode = VisualFeedbackMode.PROGRESS_BAR,
+        var stealthFeedbackMode: VisualFeedbackMode = VisualFeedbackMode.SILENT,
+        var stealthPromptHandling: PromptCommentHandling = PromptCommentHandling.MANUAL_DELETE
     ) {
         fun getEffectiveDepth(): Int {
             if (!includeHeadersEnabled) return 0
