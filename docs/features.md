@@ -26,7 +26,7 @@ Implemented in `dev.bykhovtsov.acomplete.stealth`:
   - `MANUAL_DELETE` *(default)*: Leaves the prompt comment untouched and places a `RangeMarker` at the insertion spot so manually deleting the prompt keeps the marker aligned.
   - `AUTO_DELETE`: Remembers the insertion offset and immediately deletes the prompt line or selected prompt text before starting generation, stripping leading blank lines and avoiding duplicate indentation (`StealthPromptPlanner`).
 - **Character-by-Character Auto-Typing**:
-  - `StealthTypedHandler` and `StealthEnterHandler` intercept printable keystrokes and Enter **only** when `!isBypassed`, there is no selection, the caret is exactly at the tracked `RangeMarker` offset, and the `StealthBuffer` still has remaining characters.
+  - `StealthTypedActionHandler` and `StealthEnterHandler` intercept printable keystrokes and Enter **only** when `!isBypassed`, there is no selection, the caret is exactly at the tracked `RangeMarker` offset, and the `StealthBuffer` still has remaining characters.
   - Each keypress inserts the next character from the buffer (including `\n` and indentation spaces/tabs) and advances the document offset and buffer index by 1.
   - Typing elsewhere in the document behaves normally; `RangeMarker`s track edits automatically, and moving the caret back to the end of the already-typed stealth text resumes auto-typing from where it left off.
   - Deleting backward from the tracked position inside the typed stealth prefix steps the buffer index back (`StealthSessionCore.onExternalDeletion`).

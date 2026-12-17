@@ -53,7 +53,7 @@
                 language="any"
                 implementationClass="dev.bykhovtsov.acomplete.mention.FileMentionCompletionContributor"/>
 
-        <typedHandler implementation="dev.bykhovtsov.acomplete.stealth.StealthTypedHandler" order="first"/>
+        <editorTypedHandler implementationClass="dev.bykhovtsov.acomplete.stealth.StealthTypedActionHandler" order="last"/>
         <typedHandler implementation="dev.bykhovtsov.acomplete.mention.FileMentionTypedHandler"/>
         <enterHandlerDelegate implementation="dev.bykhovtsov.acomplete.stealth.StealthEnterHandler" order="first"/>
 

@@ -68,17 +68,23 @@ class StealthSessionCoreTest {
         assertFalse(core.shouldInterceptTyping(11, hasSelection = false))
         assertFalse(core.shouldInterceptTyping(13, hasSelection = false))
         assertFalse(core.shouldInterceptTyping(12, hasSelection = true))
+        assertNull(core.peekStealthChar(11, hasSelection = false))
+        assertNull(core.peekStealthChar(12, hasSelection = true))
         assertNull(core.nextStealthChar(11, hasSelection = false))
         assertNull(core.nextStealthChar(12, hasSelection = true))
 
         // Bypass enabled -> do not intercept
         core.setBypassed(true)
         assertFalse(core.shouldInterceptTyping(12, hasSelection = false))
+        assertNull(core.peekStealthChar(12, hasSelection = false))
         assertNull(core.nextStealthChar(12, hasSelection = false))
 
-        // Resume -> auto-typing works
+        // Resume -> auto-typing works (peek does not advance buffer)
         core.setBypassed(false)
         assertTrue(core.shouldInterceptTyping(12, hasSelection = false))
+        assertEquals('a', core.peekStealthChar(12, hasSelection = false))
+        assertEquals(0, core.typedCount)
+        assertEquals(4, core.remainingCount)
 
         val step1 = core.nextStealthChar(12, hasSelection = false)!!
         assertEquals('a', step1.charToInsert)

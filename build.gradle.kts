@@ -24,6 +24,7 @@ pitest {
     pitestVersion.set("1.22.1")
     targetClasses.set(listOf("dev.bykhovtsov.acomplete.*"))
     targetTests.set(listOf("dev.bykhovtsov.acomplete.*Test"))
+    excludedTestClasses.set(listOf("dev.bykhovtsov.acomplete.StealthPlatformIntegrationTest"))
     excludedClasses.set(
         listOf(
             "dev.bykhovtsov.acomplete.settings.ACompleteConfigurable*",
@@ -33,7 +34,7 @@ pitest {
             "dev.bykhovtsov.acomplete.actions.GenerateCodeAction*",
             "dev.bykhovtsov.acomplete.stealth.StealthSessionManager*",
             "dev.bykhovtsov.acomplete.stealth.StealthStatusBarWidget*",
-            "dev.bykhovtsov.acomplete.stealth.StealthTypedHandler*",
+            "dev.bykhovtsov.acomplete.stealth.StealthTypedActionHandler*",
             "dev.bykhovtsov.acomplete.stealth.StealthEnterHandler*",
             "dev.bykhovtsov.acomplete.stealth.StealthGenerateAction*",
             "dev.bykhovtsov.acomplete.stealth.StealthBypassAction*",

@@ -62,14 +62,23 @@ class StealthSessionManager : Disposable {
             }
         }
 
-        fun replaceInsertionMarker(newOffset: Int) {
-            val safe = newOffset.coerceIn(0, document.textLength)
+        fun replaceInsertionMarker(newOffset: Int, targetDocument: Document = document) {
+            val safe = newOffset.coerceIn(0, targetDocument.textLength)
             if (insertionMarker.isValid) {
                 insertionMarker.dispose()
             }
-            insertionMarker = document.createRangeMarker(safe, safe).apply {
+            insertionMarker = targetDocument.createRangeMarker(safe, safe).apply {
                 isGreedyToRight = false
             }
+        }
+
+        fun reanchorMarkers(newOffset: Int, targetDocument: Document = document) {
+            val safe = newOffset.coerceIn(0, targetDocument.textLength)
+            if (originMarker.isValid) originMarker.dispose()
+            originMarker = targetDocument.createRangeMarker(safe, safe).apply {
+                isGreedyToRight = false
+            }
+            replaceInsertionMarker(safe, targetDocument)
         }
 
         override fun dispose() {
@@ -228,7 +237,81 @@ class StealthSessionManager : Disposable {
             )
         }
 
-        val initialOffset = plan.insertionOffset.coerceIn(0, document.textLength)
+        val session = createAndAttachSession(project, editor, plan.insertionOffset)
+
+        runGenerationWithFeedback(
+            project = project,
+            feedbackMode = feedbackMode,
+            isStealth = true,
+            onIndicatorCreated = { indicator ->
+                synchronized(lock) {
+                    if (sessions[editor] === session) {
+                        session.indicator = indicator
+                    } else {
+                        indicator.cancel()
+                    }
+                }
+            },
+            work = { indicator ->
+                val generatedCode = ACompleteService.instance.generateCode(context, indicator)
+                StealthPromptPlanner.formatStealthBufferText(generatedCode, plan, context.baseIndentation)
+            },
+            onSuccessOnEdt = { bufferText ->
+                completeSessionGeneration(editor, session, bufferText)
+            },
+            onFailureOrCancelOnEdt = {
+                synchronized(lock) {
+                    if (sessions[editor] === session) {
+                        sessions.remove(editor)
+                        session.core.cancel()
+                        Disposer.dispose(session)
+                    }
+                }
+                notifyStatusChanged(project)
+            }
+        )
+    }
+
+    internal fun installReadySessionForTest(
+        project: Project,
+        editor: Editor,
+        initialOffset: Int,
+        bufferText: String
+    ) {
+        val session = createAndAttachSession(project, editor, initialOffset)
+        completeSessionGeneration(editor, session, bufferText)
+    }
+
+    private fun completeSessionGeneration(
+        editor: Editor,
+        session: EditorSession,
+        bufferText: String
+    ) {
+        synchronized(lock) {
+            if (sessions[editor] !== session || editor.isDisposed || !session.insertionMarker.isValid) {
+                if (sessions[editor] === session) {
+                    sessions.remove(editor)
+                    Disposer.dispose(session)
+                }
+                return
+            }
+            val currentOffset = session.insertionMarker.startOffset.coerceIn(0, session.document.textLength)
+            val ready = session.core.onGenerationReady(bufferText, currentOffset)
+            if (!ready) {
+                sessions.remove(editor)
+                Disposer.dispose(session)
+            }
+        }
+        notifyStatusChanged(session.project)
+    }
+
+    private fun createAndAttachSession(
+        project: Project,
+        editor: Editor,
+        rawInitialOffset: Int
+    ): EditorSession {
+        val document = editor.document
+        val initialOffset = rawInitialOffset.coerceIn(0, document.textLength)
         val originMarker = document.createRangeMarker(initialOffset, initialOffset).apply { isGreedyToRight = false }
         val insertionMarker = document.createRangeMarker(initialOffset, initialOffset).apply { isGreedyToRight = false }
         val session = EditorSession(project, editor, document, originMarker, insertionMarker)
@@ -250,16 +333,22 @@ class StealthSessionManager : Disposable {
                 synchronized(lock) {
                     if (sessions[editor] !== session) return
                     if (!session.originMarker.isValid || !session.insertionMarker.isValid) {
-                        sessions.remove(editor)
-                        session.core.cancel()
-                        Disposer.dispose(session)
-                        notifyStatusChanged(project)
-                        return
+                        if (session.core.typedCount == 0 && event.oldLength > 0) {
+                            val reanchored = event.offset.coerceIn(0, event.document.textLength)
+                            session.reanchorMarkers(reanchored, event.document)
+                            session.core.syncOffsets(reanchored, reanchored)
+                        } else {
+                            sessions.remove(editor)
+                            session.core.cancel()
+                            Disposer.dispose(session)
+                            notifyStatusChanged(project)
+                            return
+                        }
                     }
 
                     if (session.core.isBypassed && event.offset == session.trackedBeforeChange && event.newLength > 0) {
                         val newPos = (event.offset + event.newLength).coerceAtMost(event.document.textLength)
-                        session.replaceInsertionMarker(newPos)
+                        session.replaceInsertionMarker(newPos, event.document)
                     } else if (event.oldLength > 0 && event.newLength == 0) {
                         session.core.onExternalDeletion(
                             changeOffset = event.offset,
@@ -283,56 +372,26 @@ class StealthSessionManager : Disposable {
             stealthErrorProjects.remove(project)
         }
         notifyStatusChanged(project)
+        return session
+    }
 
-        runGenerationWithFeedback(
-            project = project,
-            feedbackMode = feedbackMode,
-            isStealth = true,
-            onIndicatorCreated = { indicator ->
-                synchronized(lock) {
-                    if (sessions[editor] === session) {
-                        session.indicator = indicator
-                    } else {
-                        indicator.cancel()
-                    }
-                }
-            },
-            work = { indicator ->
-                val generatedCode = ACompleteService.instance.generateCode(context, indicator)
-                StealthPromptPlanner.formatStealthBufferText(generatedCode, plan, context.baseIndentation)
-            },
-            onSuccessOnEdt = { bufferText ->
-                synchronized(lock) {
-                    if (sessions[editor] !== session || editor.isDisposed || !session.insertionMarker.isValid) {
-                        if (sessions[editor] === session) {
-                            sessions.remove(editor)
-                            Disposer.dispose(session)
-                        }
-                        return@synchronized
-                    }
-                    val currentOffset = session.insertionMarker.startOffset.coerceIn(0, document.textLength)
-                    val ready = session.core.onGenerationReady(bufferText, currentOffset)
-                    if (!ready) {
-                        sessions.remove(editor)
-                        Disposer.dispose(session)
-                    }
-                }
-                notifyStatusChanged(project)
-            },
-            onFailureOrCancelOnEdt = {
-                synchronized(lock) {
-                    if (sessions[editor] === session) {
-                        sessions.remove(editor)
-                        session.core.cancel()
-                        Disposer.dispose(session)
-                    }
-                }
-                notifyStatusChanged(project)
+    fun peekNextStealthChar(editor: Editor): Char? {
+        if (editor.isDisposed || editor.isViewer || !editor.document.isWritable) return null
+        return synchronized(lock) {
+            val current = sessions[editor] ?: return null
+            if (!current.originMarker.isValid || !current.insertionMarker.isValid) {
+                return null
             }
-        )
+            current.core.syncOffsets(current.originMarker.startOffset, current.insertionMarker.startOffset)
+            current.core.peekStealthChar(
+                caretOffset = editor.caretModel.offset,
+                hasSelection = editor.selectionModel.hasSelection()
+            )
+        }
     }
 
     fun handleStealthTypedChar(editor: Editor, project: Project): Boolean {
+        if (editor.isDisposed || editor.isViewer || !editor.document.isWritable) return false
         val action: StealthTypeAction
         val session: EditorSession
         synchronized(lock) {
@@ -354,11 +413,12 @@ class StealthSessionManager : Disposable {
 
         val insertAction = {
             if (!editor.isDisposed) {
+                val doc = editor.document
                 session.runInternalEdit {
-                    val safeOffset = action.insertAtOffset.coerceIn(0, session.document.textLength)
-                    session.document.insertString(safeOffset, action.charToInsert.toString())
-                    val newOffset = (safeOffset + 1).coerceAtMost(session.document.textLength)
-                    session.replaceInsertionMarker(newOffset)
+                    val safeOffset = action.insertAtOffset.coerceIn(0, doc.textLength)
+                    doc.insertString(safeOffset, action.charToInsert.toString())
+                    val newOffset = (safeOffset + 1).coerceAtMost(doc.textLength)
+                    session.replaceInsertionMarker(newOffset, doc)
                     session.core.syncOffsets(session.originMarker.startOffset, newOffset)
                     editor.caretModel.moveToOffset(newOffset)
                     editor.scrollingModel.scrollToCaret(ScrollType.RELATIVE)
@@ -416,10 +476,11 @@ class StealthSessionManager : Disposable {
             Runnable {
                 if (editor.isDisposed) return@Runnable
                 session.runInternalEdit {
-                    val safeOffset = flushAction.insertAtOffset.coerceIn(0, session.document.textLength)
-                    session.document.insertString(safeOffset, flushAction.remainingText)
+                    val doc = editor.document
+                    val safeOffset = flushAction.insertAtOffset.coerceIn(0, doc.textLength)
+                    doc.insertString(safeOffset, flushAction.remainingText)
                     if (wasCaretAtMarker || ACompleteSettings.instance.state.moveCaretAfterFinished) {
-                        val endOffset = (safeOffset + flushAction.remainingText.length).coerceAtMost(session.document.textLength)
+                        val endOffset = (safeOffset + flushAction.remainingText.length).coerceAtMost(doc.textLength)
                         editor.caretModel.moveToOffset(endOffset)
                         editor.scrollingModel.scrollToCaret(ScrollType.RELATIVE)
                     }

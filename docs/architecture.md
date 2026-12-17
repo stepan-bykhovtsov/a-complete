@@ -46,7 +46,7 @@ src/main/kotlin/dev/bykhovtsov/acomplete/
 │   ├── StealthSessionCore.kt              # Pure state machine (IDLE / GENERATING / READY) & offset/backspace tracking
 │   ├── StealthSessionManager.kt           # @Service(APP) managing per-editor RangeMarkers, DocumentListeners & feedback
 │   ├── StealthStatusBarWidgetFactory.kt   # Status bar widget ("dev.bykhovtsov.acomplete.stealth.StatusBarWidget")
-│   └── StealthTypedHandler.kt             # TypedHandlerDelegate (order="first") intercepting printable keys
+│   └── StealthTypedActionHandler.kt       # TypedActionHandlerEx (editorTypedHandler, order="last") intercepting printable keys
 └── util/
     ├── ACompleteBundle.kt                 # DynamicBundle for messages.ACompleteBundle
     ├── CodeCleaningUtils.kt               # Markdown fence stripping & relative indentation alignment
@@ -96,7 +96,8 @@ Stealth mode separates pure domain logic from IntelliJ editor glue:
   - `StealthSessionCore` tracks `StealthSessionPhase` (`IDLE`, `GENERATING`, `READY`), `originOffset`, `trackedOffset`, `isBypassed`, `shouldInterceptTyping(caretOffset, hasSelection)`, `nextStealthChar(...)`, `flushRemaining()`, and `onExternalDeletion(...)` (stepping the buffer index back on Backspace inside the typed stealth prefix).
 - **IDE Integration (`StealthSessionManager`, handlers, widget)**:
   - `StealthSessionManager` stores per-editor sessions keyed by `Editor`, maintains `RangeMarker`s (`originMarker` and `insertionMarker`) synchronized with `StealthSessionCore`, and listens to `DocumentListener` changes so edits elsewhere in the file shift the tracked markers automatically.
-  - `StealthTypedHandler` (`TypedHandlerDelegate`, `order="first"`) and `StealthEnterHandler` (`EnterHandlerDelegate`, `order="first"`) intercept printable keys and Enter when `caretOffset == trackedOffset`, `!isBypassed`, and `!hasSelection`, inserting the next buffer character via `WriteCommandAction`.
+  - `StealthTypedActionHandler` (`TypedActionHandlerEx`, `editorTypedHandler` with `order="last"`) and `StealthEnterHandler` (`EnterHandlerDelegate`, `order="first"`) intercept printable keys (including zero-latency `beforeExecute` `ActionPlan` preview) and Enter before lookup/inline-completion/language handlers when `caretOffset == trackedOffset`, `!isBypassed`, and `!hasSelection`.
+  - If the prompt line is deleted via `Ctrl+Y` before stealth typing begins (`typedCount == 0`), `StealthSessionManager` re-anchors `originMarker` and `insertionMarker` at the deletion offset rather than cancelling the session.
 
 ---
 
@@ -107,7 +108,8 @@ Registered in `src/main/resources/META-INF/plugin.xml`:
 - `applicationService`: `ACompleteSettings`, `ACompleteService`, `StealthSessionManager`
 - `applicationConfigurable`: `ACompleteConfigurable` under `parentId="tools"`
 - `completion.contributor`: `FileMentionCompletionContributor` (`language="any"`)
-- `typedHandler`: `StealthTypedHandler` (`order="first"`), `FileMentionTypedHandler`
+- `editorTypedHandler`: `StealthTypedActionHandler` (`order="last"`)
+- `typedHandler`: `FileMentionTypedHandler`
 - `enterHandlerDelegate`: `StealthEnterHandler` (`order="first"`)
 - `statusBarWidgetFactory`: `StealthStatusBarWidgetFactory` (`id="dev.bykhovtsov.acomplete.stealth.StatusBarWidget"`)
 - `actions` (bound in `$default` keymap):

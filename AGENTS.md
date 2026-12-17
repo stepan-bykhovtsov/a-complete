@@ -52,7 +52,7 @@ Use the Gradle wrapper from the repository root (`./gradlew` on Unix/macOS, `gra
 - `prompt/` — System instruction and user prompt assembly (`PromptBuilder`)
 - `service/` — Application-level orchestration (`ACompleteService`)
 - `settings/` — `PersistentStateComponent` (`ACompleteSettings`, `VisualFeedbackMode`, `PromptCommentHandling`), `PasswordSafe` credentials (`ACompleteCredentials`), and Settings UI (`ACompleteConfigurable`)
-- `stealth/` — Pure stealth buffer/session core (`StealthBuffer`, `StealthPromptPlanner`, `PromptDeletionPlan`, `StealthSessionCore`) and IDE integration (`StealthSessionManager`, `StealthGenerateAction`, `StealthBypassAction`, `StealthResumeAction`, `StealthTypedHandler`, `StealthEnterHandler`, `StealthStatusBarWidgetFactory`)
+- `stealth/` — Pure stealth buffer/session core (`StealthBuffer`, `StealthPromptPlanner`, `PromptDeletionPlan`, `StealthSessionCore`) and IDE integration (`StealthSessionManager`, `StealthGenerateAction`, `StealthBypassAction`, `StealthResumeAction`, `StealthTypedActionHandler`, `StealthEnterHandler`, `StealthStatusBarWidgetFactory`)
 - `util/` — Context extraction (`EditorContextExtractor`), code cleaning/indentation (`CodeCleaningUtils`), localization (`ACompleteBundle`)
 
 ### 2. IntelliJ Platform Threading, Editor, and PSI Rules

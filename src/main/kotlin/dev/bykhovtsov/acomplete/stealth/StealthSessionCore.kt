@@ -111,6 +111,11 @@ class StealthSessionCore {
         return buffer?.hasRemaining == true
     }
 
+    fun peekStealthChar(caretOffset: Int, hasSelection: Boolean): Char? {
+        if (!shouldInterceptTyping(caretOffset, hasSelection)) return null
+        return buffer?.peekNext()
+    }
+
     fun nextStealthChar(caretOffset: Int, hasSelection: Boolean): StealthTypeAction? {
         if (!shouldInterceptTyping(caretOffset, hasSelection)) return null
         val currentBuffer = buffer ?: return null

@@ -27,6 +27,7 @@ Tests are written with **JUnit 4** (`libs.junit` = `4.13.2`) under `src/test/kot
 - `StealthBufferTest` — LF normalization, character consumption, remaining flush, step-back behavior
 - `StealthPromptPlannerTest` — manual vs auto-delete prompt planning and buffer formatting without leading blank lines
 - `StealthSessionCoreTest` — session phase transitions, caret/selection/bypass guards, external deletion step-back, status bar text formatting
+- `StealthPlatformIntegrationTest` — headless IntelliJ `BasePlatformTestCase` integration tests verifying real editor typing, `ActionPlan`, `Enter`, `Backspace`, `Ctrl+Y`, and stealth flush
 - `TestPlatformFakes.kt` — headless test doubles/fakes for IntelliJ Platform APIs (`Application`, `Project`, `Editor`, `Document`, `VirtualFile`, `PasswordSafe`)
 
 ---
@@ -39,7 +40,7 @@ Tests are written with **JUnit 4** (`libs.junit` = `4.13.2`) under `src/test/kot
 
 ### Gradle Configuration (`build.gradle.kts`)
 - **Gradle plugin**: `info.solidsoft.pitest` (`1.19.0`) with `pitestVersion.set("1.22.1")`
-- **Targets**: `targetClasses` = `dev.bykhovtsov.acomplete.*`, `targetTests` = `dev.bykhovtsov.acomplete.*Test`
+- **Targets**: `targetClasses` = `dev.bykhovtsov.acomplete.*`, `targetTests` = `dev.bykhovtsov.acomplete.*Test` (excluding `StealthPlatformIntegrationTest`, which boots the heavy platform fixture)
 - **Threshold**: `mutationThreshold.set(75)` (**`>= 75%` mutation coverage required**)
 - **Execution & Reports**: `threads = 4`, `useClasspathFile = true`, `timestampedReports = false`, `HTML` & `XML` reports written to `build/reports/pitest/`
 - **IntelliJ Platform wiring**: `PitestTask` appends `intellijPlatformClasspath` and `intellijPlatformTestClasspath` to `additionalClasspath` and marks `:pitest` `notCompatibleWithConfigurationCache` (so `./gradlew test` keeps Gradle configuration cache enabled)
@@ -51,7 +52,7 @@ Tests are written with **JUnit 4** (`libs.junit` = `4.13.2`) under `src/test/kot
   - `dev.bykhovtsov.acomplete.actions.GenerateCodeAction*`
   - `dev.bykhovtsov.acomplete.stealth.StealthSessionManager*`
   - `dev.bykhovtsov.acomplete.stealth.StealthStatusBarWidget*`
-  - `dev.bykhovtsov.acomplete.stealth.StealthTypedHandler*`
+  - `dev.bykhovtsov.acomplete.stealth.StealthTypedActionHandler*`
   - `dev.bykhovtsov.acomplete.stealth.StealthEnterHandler*`
   - `dev.bykhovtsov.acomplete.stealth.StealthGenerateAction*`
   - `dev.bykhovtsov.acomplete.stealth.StealthBypassAction*`

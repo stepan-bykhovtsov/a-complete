@@ -19,6 +19,7 @@ class StealthEnterHandler : EnterHandlerDelegate {
     ): EnterHandlerDelegate.Result {
         val project = editor.project ?: return EnterHandlerDelegate.Result.Continue
         return if (StealthSessionManager.instance.handleStealthTypedChar(editor, project)) {
+            caretOffset.set(editor.caretModel.offset)
             EnterHandlerDelegate.Result.Stop
         } else {
             EnterHandlerDelegate.Result.Continue
