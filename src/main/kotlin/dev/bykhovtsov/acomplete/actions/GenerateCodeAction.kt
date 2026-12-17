@@ -4,18 +4,12 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.ScrollType
-import com.intellij.openapi.progress.ProcessCanceledException
-import com.intellij.openapi.progress.ProgressIndicator
-import com.intellij.openapi.progress.ProgressManager
-import com.intellij.openapi.progress.Task
-import dev.bykhovtsov.acomplete.notification.ACompleteNotifier
 import dev.bykhovtsov.acomplete.service.ACompleteService
 import dev.bykhovtsov.acomplete.settings.ACompleteCredentials
 import dev.bykhovtsov.acomplete.settings.ACompleteSettings
+import dev.bykhovtsov.acomplete.stealth.StealthSessionManager
 import dev.bykhovtsov.acomplete.util.ACompleteBundle
 import dev.bykhovtsov.acomplete.util.EditorContextExtractor
 
@@ -34,21 +28,47 @@ class GenerateCodeAction : AnAction() {
         val project = e.project ?: return
         val editor = e.getData(CommonDataKeys.EDITOR) ?: return
         val document = editor.document
+        val stealthManager = StealthSessionManager.instance
+
+        if (stealthManager.flushStealthBufferIfActive(project, editor)) {
+            return
+        }
+        stealthManager.cancelSession(editor)
+
+        val feedbackMode = ACompleteSettings.instance.state.normalFeedbackMode
 
         if (!ACompleteCredentials.hasApiKey()) {
-            ACompleteNotifier.notifyMissingApiKey(project)
+            stealthManager.reportValidationFailure(
+                project = project,
+                feedbackMode = feedbackMode,
+                isStealth = false,
+                isMissingApiKey = true,
+                errorMessage = ACompleteBundle.message("action.error.missing.key")
+            )
             return
         }
 
         val context = try {
             EditorContextExtractor.extractContext(editor, project)
         } catch (ex: Exception) {
-            ACompleteNotifier.notifyError(project, ex.message ?: "Failed to extract context")
+            stealthManager.reportValidationFailure(
+                project = project,
+                feedbackMode = feedbackMode,
+                isStealth = false,
+                isMissingApiKey = false,
+                errorMessage = ex.message ?: "Failed to extract context"
+            )
             return
         }
 
         if (context.prompt.isBlank()) {
-            ACompleteNotifier.notifyError(project, ACompleteBundle.message("action.error.empty.prompt"))
+            stealthManager.reportValidationFailure(
+                project = project,
+                feedbackMode = feedbackMode,
+                isStealth = false,
+                isMissingApiKey = false,
+                errorMessage = ACompleteBundle.message("action.error.empty.prompt")
+            )
             return
         }
 
@@ -56,54 +76,46 @@ class GenerateCodeAction : AnAction() {
             isGreedyToRight = true
         }
 
-        ProgressManager.getInstance().run(object : Task.Backgroundable(
-            project,
-            ACompleteBundle.message("action.generating.title"),
-            true
-        ) {
-            override fun run(indicator: ProgressIndicator) {
+        stealthManager.runGenerationWithFeedback(
+            project = project,
+            feedbackMode = feedbackMode,
+            isStealth = false,
+            work = { indicator ->
+                ACompleteService.instance.generateCode(context, indicator)
+            },
+            onSuccessOnEdt = { generatedCode ->
+                val textToInsert = if (generatedCode.startsWith("\n")) generatedCode else "\n$generatedCode"
                 try {
-                    indicator.checkCanceled()
-                    val generatedCode = ACompleteService.instance.generateCode(context, indicator)
-                    indicator.checkCanceled()
+                    if (project.isDisposed || editor.isDisposed || !rangeMarker.isValid) {
+                        return@runGenerationWithFeedback
+                    }
 
-                    val textToInsert = if (generatedCode.startsWith("\n")) generatedCode else "\n$generatedCode"
-
-                    ApplicationManager.getApplication().invokeLater({
-                        try {
-                            if (project.isDisposed || editor.isDisposed || !rangeMarker.isValid) {
-                                return@invokeLater
+                    WriteCommandAction.runWriteCommandAction(
+                        project,
+                        ACompleteBundle.message("action.command.name"),
+                        "AComplete",
+                        Runnable {
+                            if (editor.isDisposed || !rangeMarker.isValid) return@Runnable
+                            val safeOffset = rangeMarker.startOffset.coerceAtMost(document.textLength)
+                            document.insertString(safeOffset, textToInsert)
+                            if (ACompleteSettings.instance.state.moveCaretAfterFinished) {
+                                val endOffset = (safeOffset + textToInsert.length).coerceAtMost(document.textLength)
+                                editor.caretModel.moveToOffset(endOffset)
+                                editor.scrollingModel.scrollToCaret(ScrollType.RELATIVE)
                             }
-
-                            WriteCommandAction.runWriteCommandAction(
-                                project,
-                                ACompleteBundle.message("action.command.name"),
-                                "AComplete",
-                                Runnable {
-                                    if (editor.isDisposed || !rangeMarker.isValid) return@Runnable
-                                    val safeOffset = rangeMarker.startOffset.coerceAtMost(document.textLength)
-                                    document.insertString(safeOffset, textToInsert)
-                                    // TODO: Get state of setting "move caret"
-                                    if (ACompleteSettings.instance.state.moveCaretAfterFinished) {
-                                        val endOffset = (safeOffset + textToInsert.length).coerceAtMost(document.textLength)
-                                        editor.caretModel.moveToOffset(endOffset)
-                                        editor.scrollingModel.scrollToCaret(ScrollType.RELATIVE)
-                                    }
-                                }
-                            )
-                        } finally {
-                            rangeMarker.dispose()
                         }
-                    }, ModalityState.defaultModalityState())
-
-                } catch (ex: ProcessCanceledException) {
+                    )
+                } finally {
+                    if (rangeMarker.isValid) {
+                        rangeMarker.dispose()
+                    }
+                }
+            },
+            onFailureOrCancelOnEdt = {
+                if (rangeMarker.isValid) {
                     rangeMarker.dispose()
-                    throw ex
-                } catch (ex: Exception) {
-                    rangeMarker.dispose()
-                    ACompleteNotifier.notifyError(project, ex.message ?: "Code generation failed")
                 }
             }
-        })
+        )
     }
 }

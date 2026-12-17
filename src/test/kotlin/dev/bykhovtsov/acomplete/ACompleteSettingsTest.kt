@@ -1,8 +1,10 @@
 package dev.bykhovtsov.acomplete
 
 import dev.bykhovtsov.acomplete.settings.ACompleteSettings
+import dev.bykhovtsov.acomplete.settings.PromptCommentHandling
+import dev.bykhovtsov.acomplete.settings.VisualFeedbackMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,6 +23,22 @@ class ACompleteSettingsTest {
         assertEquals(5, state.customHeaderSearchDepth)
         assertTrue(state.includeQuoteHeaders)
         assertTrue(state.includeAngleHeaders)
+        assertFalse(state.moveCaretAfterFinished)
+        assertEquals(VisualFeedbackMode.PROGRESS_BAR, state.normalFeedbackMode)
+        assertEquals(VisualFeedbackMode.SILENT, state.stealthFeedbackMode)
+        assertEquals(PromptCommentHandling.MANUAL_DELETE, state.stealthPromptHandling)
+    }
+
+    @Test
+    fun testStealthAndFeedbackSettingsUpdate() {
+        val state = ACompleteSettings.State()
+        state.normalFeedbackMode = VisualFeedbackMode.STATUS_BAR
+        state.stealthFeedbackMode = VisualFeedbackMode.PROGRESS_BAR
+        state.stealthPromptHandling = PromptCommentHandling.AUTO_DELETE
+
+        assertEquals(VisualFeedbackMode.STATUS_BAR, state.normalFeedbackMode)
+        assertEquals(VisualFeedbackMode.PROGRESS_BAR, state.stealthFeedbackMode)
+        assertEquals(PromptCommentHandling.AUTO_DELETE, state.stealthPromptHandling)
     }
 
     @Test

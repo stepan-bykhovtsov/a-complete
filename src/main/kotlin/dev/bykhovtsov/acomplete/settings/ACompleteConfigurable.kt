@@ -3,6 +3,7 @@ package dev.bykhovtsov.acomplete.settings
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.options.SearchableConfigurable
 import com.intellij.ui.JBColor
+import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBPasswordField
@@ -15,6 +16,7 @@ import java.awt.Font
 import javax.swing.DefaultComboBoxModel
 import javax.swing.JComboBox
 import javax.swing.JComponent
+import javax.swing.JList
 
 class ACompleteConfigurable : SearchableConfigurable {
 
@@ -42,6 +44,48 @@ class ACompleteConfigurable : SearchableConfigurable {
     private val includeAngleHeadersCheckBox = JBCheckBox(message("settings.includeAngleHeaders.label"))
 
     private val moveCaret = JBCheckBox(message("settings.additional.afterDone.moveToCaret"))
+
+    // Visual Indication & Stealth Mode UI components
+    private val normalFeedbackModeComboBox = JComboBox(VisualFeedbackMode.entries.toTypedArray()).apply {
+        renderer = createFeedbackModeRenderer()
+    }
+    private val stealthFeedbackModeComboBox = JComboBox(VisualFeedbackMode.entries.toTypedArray()).apply {
+        renderer = createFeedbackModeRenderer()
+    }
+    private val stealthPromptHandlingComboBox = JComboBox(PromptCommentHandling.entries.toTypedArray()).apply {
+        renderer = object : SimpleListCellRenderer<PromptCommentHandling>() {
+            override fun customize(
+                list: JList<out PromptCommentHandling>,
+                value: PromptCommentHandling?,
+                index: Int,
+                selected: Boolean,
+                hasFocus: Boolean
+            ) {
+                text = when (value) {
+                    PromptCommentHandling.MANUAL_DELETE -> message("settings.promptHandling.manualDelete")
+                    PromptCommentHandling.AUTO_DELETE -> message("settings.promptHandling.autoDelete")
+                    null -> ""
+                }
+            }
+        }
+    }
+
+    private fun createFeedbackModeRenderer() = object : SimpleListCellRenderer<VisualFeedbackMode>() {
+        override fun customize(
+            list: JList<out VisualFeedbackMode>,
+            value: VisualFeedbackMode?,
+            index: Int,
+            selected: Boolean,
+            hasFocus: Boolean
+        ) {
+            text = when (value) {
+                VisualFeedbackMode.SILENT -> message("settings.feedbackMode.silent")
+                VisualFeedbackMode.STATUS_BAR -> message("settings.feedbackMode.statusBar")
+                VisualFeedbackMode.PROGRESS_BAR -> message("settings.feedbackMode.progressBar")
+                null -> ""
+            }
+        }
+    }
 
     override fun getId(): String = "dev.bykhovtsov.acomplete.settings.ACompleteConfigurable"
 
@@ -106,6 +150,21 @@ class ACompleteConfigurable : SearchableConfigurable {
                     cell(moveCaret)
                 }
             }
+
+            group(message("settings.group.stealthAndFeedback")) {
+                row(message("settings.normalFeedbackMode.label")) {
+                    cell(normalFeedbackModeComboBox)
+                        .comment(message("settings.normalFeedbackMode.comment"))
+                }
+                row(message("settings.stealthFeedbackMode.label")) {
+                    cell(stealthFeedbackModeComboBox)
+                        .comment(message("settings.stealthFeedbackMode.comment"))
+                }
+                row(message("settings.stealthPromptHandling.label")) {
+                    cell(stealthPromptHandlingComboBox)
+                        .comment(message("settings.stealthPromptHandling.comment"))
+                }
+            }
         }
 
         includeHeadersCheckBox.addActionListener { updateHeadersUiState() }
@@ -164,6 +223,10 @@ class ACompleteConfigurable : SearchableConfigurable {
 
         if (moveCaret.isSelected != state.moveCaretAfterFinished) return true
 
+        if (normalFeedbackModeComboBox.selectedItem != state.normalFeedbackMode) return true
+        if (stealthFeedbackModeComboBox.selectedItem != state.stealthFeedbackMode) return true
+        if (stealthPromptHandlingComboBox.selectedItem != state.stealthPromptHandling) return true
+
         return false
     }
 
@@ -187,6 +250,16 @@ class ACompleteConfigurable : SearchableConfigurable {
         state.includeAngleHeaders = includeAngleHeadersCheckBox.isSelected
 
         state.moveCaretAfterFinished = moveCaret.isSelected
+
+        (normalFeedbackModeComboBox.selectedItem as? VisualFeedbackMode)?.let {
+            state.normalFeedbackMode = it
+        }
+        (stealthFeedbackModeComboBox.selectedItem as? VisualFeedbackMode)?.let {
+            state.stealthFeedbackMode = it
+        }
+        (stealthPromptHandlingComboBox.selectedItem as? PromptCommentHandling)?.let {
+            state.stealthPromptHandling = it
+        }
     }
 
     private fun refreshModelsList() {
@@ -249,6 +322,9 @@ class ACompleteConfigurable : SearchableConfigurable {
         includeQuoteHeadersCheckBox.isSelected = state.includeQuoteHeaders
         includeAngleHeadersCheckBox.isSelected = state.includeAngleHeaders
         moveCaret.isSelected = state.moveCaretAfterFinished
+        normalFeedbackModeComboBox.selectedItem = state.normalFeedbackMode
+        stealthFeedbackModeComboBox.selectedItem = state.stealthFeedbackMode
+        stealthPromptHandlingComboBox.selectedItem = state.stealthPromptHandling
         updateHeadersUiState()
     }
 

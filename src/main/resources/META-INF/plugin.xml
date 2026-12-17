@@ -41,6 +41,7 @@
 
         <applicationService serviceImplementation="dev.bykhovtsov.acomplete.settings.ACompleteSettings"/>
         <applicationService serviceImplementation="dev.bykhovtsov.acomplete.service.ACompleteService"/>
+        <applicationService serviceImplementation="dev.bykhovtsov.acomplete.stealth.StealthSessionManager"/>
 
         <applicationConfigurable
                 parentId="tools"
@@ -52,7 +53,13 @@
                 language="any"
                 implementationClass="dev.bykhovtsov.acomplete.mention.FileMentionCompletionContributor"/>
 
+        <typedHandler implementation="dev.bykhovtsov.acomplete.stealth.StealthTypedHandler" order="first"/>
         <typedHandler implementation="dev.bykhovtsov.acomplete.mention.FileMentionTypedHandler"/>
+        <enterHandlerDelegate implementation="dev.bykhovtsov.acomplete.stealth.StealthEnterHandler" order="first"/>
+
+        <statusBarWidgetFactory
+                id="dev.bykhovtsov.acomplete.stealth.StatusBarWidget"
+                implementation="dev.bykhovtsov.acomplete.stealth.StealthStatusBarWidgetFactory"/>
     </extensions>
 
     <actions>
@@ -63,6 +70,29 @@
             <keyboard-shortcut keymap="$default" first-keystroke="control alt BACK_SLASH"/>
             <add-to-group group-id="GenerateGroup" anchor="last"/>
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+
+        <action id="dev.bykhovtsov.acomplete.stealth.StealthGenerateAction"
+                class="dev.bykhovtsov.acomplete.stealth.StealthGenerateAction"
+                text="A-Complete: Stealth Generate / Cancel"
+                description="Generate code silently for stealth typing, or cancel active stealth session">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift BACK_SLASH"/>
+            <add-to-group group-id="GenerateGroup" anchor="last"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+
+        <action id="dev.bykhovtsov.acomplete.stealth.StealthBypassAction"
+                class="dev.bykhovtsov.acomplete.stealth.StealthBypassAction"
+                text="A-Complete: Bypass Stealth Typing"
+                description="Pause stealth auto-typing so keys type normally everywhere">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift Z"/>
+        </action>
+
+        <action id="dev.bykhovtsov.acomplete.stealth.StealthResumeAction"
+                class="dev.bykhovtsov.acomplete.stealth.StealthResumeAction"
+                text="A-Complete: Resume Stealth Typing"
+                description="Re-enable stealth auto-typing at the tracked insertion point">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift X"/>
         </action>
     </actions>
 
