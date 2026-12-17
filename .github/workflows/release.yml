@@ -3,6 +3,8 @@
 on:
   push:
     branches: [ master ]
+    paths-ignore:
+      - 'updatePlugins.xml'
 
 permissions:
   contents: write
@@ -51,3 +53,42 @@ jobs:
             build/distributions/*.zip \
             --title "Release ${{ steps.get_version.outputs.tag }}" \
             --generate-notes
+
+      - name: Update updatePlugins.xml
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+          TAG: ${{ steps.get_version.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          SINCE_BUILD=$(grep -oE 'since-build="[^"]+"' build/tmp/patchPluginXml/plugin.xml | head -n 1 | cut -d'"' -f2)
+          export SINCE_BUILD="${SINCE_BUILD:-262}"
+          export DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${TAG}/a-complete-${VERSION}.zip"
+
+          python3 - << 'EOF'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          download_url = os.environ["DOWNLOAD_URL"]
+          since_build = os.environ["SINCE_BUILD"]
+
+          path = Path("updatePlugins.xml")
+          content = path.read_text(encoding="utf-8")
+          content = re.sub(r'(<plugin\b[^>]*?\burl=")[^"]*(")', rf'\g<1>{download_url}\g<2>', content, count=1)
+          content = re.sub(r'(<plugin\b[^>]*?\bversion=")[^"]*(")', rf'\g<1>{version}\g<2>', content, count=1)
+          content = re.sub(r'(<idea-version\b[^>]*?\bsince-build=")[^"]*(")', rf'\g<1>{since_build}\g<2>', content, count=1)
+          path.write_text(content, encoding="utf-8")
+          EOF
+
+      - name: Commit and push updatePlugins.xml
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updatePlugins.xml
+          if git diff --cached --quiet; then
+            echo "updatePlugins.xml is already up to date."
+          else
+            git commit -m "chore: update updatePlugins.xml for ${{ steps.get_version.outputs.tag }} [skip ci]"
+            git push
+          fi
