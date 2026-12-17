@@ -30,7 +30,14 @@ pitest {
             "dev.bykhovtsov.acomplete.notification.ACompleteNotifier*",
             "dev.bykhovtsov.acomplete.mention.FileMentionCompletionContributor*",
             "dev.bykhovtsov.acomplete.mention.FileMentionTypedHandler*",
-            "dev.bykhovtsov.acomplete.actions.GenerateCodeAction*"
+            "dev.bykhovtsov.acomplete.actions.GenerateCodeAction*",
+            "dev.bykhovtsov.acomplete.stealth.StealthSessionManager*",
+            "dev.bykhovtsov.acomplete.stealth.StealthStatusBarWidget*",
+            "dev.bykhovtsov.acomplete.stealth.StealthTypedHandler*",
+            "dev.bykhovtsov.acomplete.stealth.StealthEnterHandler*",
+            "dev.bykhovtsov.acomplete.stealth.StealthGenerateAction*",
+            "dev.bykhovtsov.acomplete.stealth.StealthBypassAction*",
+            "dev.bykhovtsov.acomplete.stealth.StealthResumeAction*"
         )
     )
     threads.set(4)
