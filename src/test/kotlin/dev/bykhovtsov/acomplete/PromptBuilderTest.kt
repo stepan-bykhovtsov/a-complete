@@ -4,6 +4,8 @@ import dev.bykhovtsov.acomplete.mention.MentionedFile
 import dev.bykhovtsov.acomplete.mention.MentionedFileType
 import dev.bykhovtsov.acomplete.prompt.PromptBuilder
 import dev.bykhovtsov.acomplete.util.EditorContext
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,6 +28,38 @@ class PromptBuilderTest {
         assertTrue(userPrompt.contains("File: Calculator.kt"))
         assertTrue(userPrompt.contains("// calculate sum of array"))
         assertTrue(userPrompt.contains("fun calculate()"))
+        assertFalse(userPrompt.contains("Included Headers:"))
+        assertFalse(userPrompt.contains("Referenced Files:"))
+        assertFalse(userPrompt.contains("Referenced Attachments:"))
+        assertFalse(userPrompt.contains("\n\n\n"))
+        assertEquals("// calculate sum of array", context.prompt)
+    }
+
+    @Test
+    fun testBuildUserPromptWithoutFileExtension() {
+        val context = EditorContext(
+            prompt = "# build target",
+            baseIndentation = "",
+            insertionOffset = 10,
+            surroundingCode = "# build target",
+            fileName = "Makefile",
+            fileExtension = "",
+            mentionedFiles = listOf(
+                MentionedFile(
+                    rawMention = "@file:app.bin",
+                    relativePath = "app.bin",
+                    type = MentionedFileType.UNSUPPORTED,
+                    mimeType = "application/octet-stream"
+                )
+            )
+        )
+
+        val userPrompt = PromptBuilder.buildUserPrompt(context)
+
+        assertFalse(userPrompt.contains("Language:"))
+        assertTrue(userPrompt.startsWith("File: Makefile\n\nContext:"))
+        assertFalse(userPrompt.contains("Referenced Files:"))
+        assertFalse(userPrompt.contains("Referenced Attachments:"))
     }
 
     @Test

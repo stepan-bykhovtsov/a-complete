@@ -4,6 +4,7 @@ import dev.bykhovtsov.acomplete.mention.FileMentionResolver
 import dev.bykhovtsov.acomplete.mention.MentionedFileType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class FileMentionResolverTest {
@@ -94,5 +95,110 @@ class FileMentionResolverTest {
 
         assertEquals(MentionedFileType.UNSUPPORTED, FileMentionResolver.determineFileType("exe", isBinary = true))
         assertEquals(MentionedFileType.UNSUPPORTED, FileMentionResolver.determineFileType("zip", isBinary = true))
+        assertEquals(MentionedFileType.IMAGE, FileMentionResolver.determineFileType("bmp"))
+        assertEquals(MentionedFileType.IMAGE, FileMentionResolver.determineFileType("ico"))
+        assertEquals(MentionedFileType.IMAGE, FileMentionResolver.determineFileType("tiff"))
+        assertEquals(MentionedFileType.IMAGE, FileMentionResolver.determineFileType("tif"))
+
+        assertTrue(FileMentionResolver.extractMentionPaths("   ").isEmpty())
+        assertTrue(FileMentionResolver.extractMentionPaths("// @file:...").isEmpty())
+        assertEquals("image/png", FileMentionResolver.IMAGE_EXTENSIONS["png"])
+        assertEquals("demo", FileMentionResolver.runReadActionSafely { "demo" })
+    }
+
+    @Test
+    fun testResolveMentionsNullOrBlank() {
+        val root = TestPlatformFakes.FakeVirtualFile("proj", directory = true)
+        val project = TestPlatformFakes.fakeProject(root)
+        assertTrue(FileMentionResolver.resolveMentions("// @file:a.txt", null).isEmpty())
+        assertTrue(FileMentionResolver.resolveMentions("   ", project).isEmpty())
+        assertTrue(FileMentionResolver.resolveMentions("// @file:a.txt", TestPlatformFakes.fakeProject(null)).isEmpty())
+    }
+
+    @Test
+    fun testResolveMentionsTextImagePdfAndSecondary() {
+        val env = TestPlatformFakes.FakeAppEnvironment().install()
+        try {
+            env.readAccessAllowed = false
+
+            val root = TestPlatformFakes.FakeVirtualFile("proj", directory = true)
+            val src = root.addDir("src")
+            val appKt = src.addFile("App.kt", "disk content")
+            env.fileDocumentManager.register(appKt, TestPlatformFakes.fakeDocument("open editor content"))
+
+            val spacedDir = root.addDir("my docs")
+            spacedDir.addFile("notes.txt", "note body")
+
+            val assets = root.addDir("assets")
+            assets.addBinaryFile("pic.png", byteArrayOf(1, 2, 3))
+            assets.addBinaryFile("spec.pdf", byteArrayOf(4, 5, 6))
+            assets.addBinaryFile("bin.exe", byteArrayOf(7, 8), fileType = TestPlatformFakes.binaryFileType())
+
+            val extraRoot = TestPlatformFakes.FakeVirtualFile("extra", directory = true)
+            extraRoot.addFile("in_root.txt", "from content root")
+            val subNoExtDir = root.addDir("sub")
+            subNoExtDir.addFile("Makefile", "all:")
+
+            val project = TestPlatformFakes.fakeProject(
+                projectDir = root,
+                contentRoots = arrayOf(root, extraRoot)
+            )
+
+            val resolved = FileMentionResolver.resolveMentions(
+                "// use @file:src/App.kt, @file:\"my docs/notes.txt\" @file:\"my docs/notes.txt,\" @file:assets/pic.png @file:assets/spec.pdf @in_root.txt @sub/Makefile @ignored.txt @nodot",
+                project
+            )
+
+            assertEquals(7, resolved.size)
+            assertEquals(MentionedFileType.TEXT, resolved[0].type)
+            assertEquals("open editor content", resolved[0].textContent)
+            assertEquals("src/App.kt", resolved[0].relativePath)
+
+            assertEquals(MentionedFileType.TEXT, resolved[1].type)
+            assertEquals("note body", resolved[1].textContent)
+
+            assertEquals(MentionedFileType.TEXT, resolved[2].type)
+            assertEquals("note body", resolved[2].textContent)
+
+            assertEquals(MentionedFileType.IMAGE, resolved[3].type)
+            assertEquals("image/png", resolved[3].mimeType)
+            assertEquals("data:image/png;base64,AQID", resolved[3].base64DataUrl)
+
+            assertEquals(MentionedFileType.PDF, resolved[4].type)
+            assertEquals("application/pdf", resolved[4].mimeType)
+            assertEquals("data:application/pdf;base64,BAUG", resolved[4].base64DataUrl)
+
+            assertEquals(MentionedFileType.TEXT, resolved[5].type)
+            assertEquals("from content root", resolved[5].textContent)
+
+            assertEquals(MentionedFileType.TEXT, resolved[6].type)
+            assertEquals("all:", resolved[6].textContent)
+
+            // Missing @file: throws
+            try {
+                FileMentionResolver.resolveMentions("// @file:missing.kt", project)
+                fail("Expected IllegalArgumentException for missing file")
+            } catch (ex: IllegalArgumentException) {
+                assertTrue(ex.message!!.contains("missing.kt"))
+            }
+
+            // Directory @file: throws
+            try {
+                FileMentionResolver.resolveMentions("// @file:src", project)
+                fail("Expected IllegalArgumentException for directory")
+            } catch (ex: IllegalArgumentException) {
+                assertTrue(ex.message!!.contains("src"))
+            }
+
+            // Binary unsupported file throws
+            try {
+                FileMentionResolver.resolveMentions("// @file:assets/bin.exe", project)
+                fail("Expected IllegalArgumentException for binary file")
+            } catch (ex: IllegalArgumentException) {
+                assertTrue(ex.message!!.contains("bin.exe"))
+            }
+        } finally {
+            env.tearDown()
+        }
     }
 }
