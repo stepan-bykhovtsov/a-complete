@@ -30,7 +30,7 @@ Install the plugin from the JetBrains Marketplace, or configure automatic update
 2. Click the gear icon (&nbsp;&#9881;&nbsp;) &rarr; **Manage Plugin Repositories...**
 3. Add:
    ```text
-   https://raw.githubusercontent.com/stepan-bykhovtsov/a-complete/master/updatePlugins.xml
+   https://github.com/stepan-bykhovtsov/a-complete/releases/latest/download/updatePlugins.xml
    ```
 4. Search for **A-Complete** in the **Marketplace** tab and click **Install**. Future releases will be delivered automatically via the IDE's built-in plugin updater.
 
