@@ -49,7 +49,14 @@ Tests are written with **JUnit 4** (`libs.junit` = `4.13.2`) under `src/test/kot
   - `dev.bykhovtsov.acomplete.mention.FileMentionCompletionContributor*`
   - `dev.bykhovtsov.acomplete.mention.FileMentionTypedHandler*`
   - `dev.bykhovtsov.acomplete.actions.GenerateCodeAction*`
-  - Pure domain/core logic (services, resolvers, prompt builder, HTTP client, settings state, utilities, and pure stealth core classes `StealthBuffer`, `StealthPromptPlanner`, `StealthSessionCore`) remains covered by mutation testing.
+  - `dev.bykhovtsov.acomplete.stealth.StealthSessionManager*`
+  - `dev.bykhovtsov.acomplete.stealth.StealthStatusBarWidget*`
+  - `dev.bykhovtsov.acomplete.stealth.StealthTypedHandler*`
+  - `dev.bykhovtsov.acomplete.stealth.StealthEnterHandler*`
+  - `dev.bykhovtsov.acomplete.stealth.StealthGenerateAction*`
+  - `dev.bykhovtsov.acomplete.stealth.StealthBypassAction*`
+  - `dev.bykhovtsov.acomplete.stealth.StealthResumeAction*`
+  - Pure domain/core logic (services, resolvers, prompt builder, HTTP client, settings state, utilities, and pure stealth core classes `StealthBuffer*`, `StealthPromptPlanner*`, `PromptDeletionPlan*`, `StealthSessionCore*`) remains covered by mutation testing.
 
 ### Mandatory Policy
 - **Local verification**: Before finishing any task/work, `./gradlew pitest` **MUST** be run locally and achieve **`>= 75%`** mutation coverage.
