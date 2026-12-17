@@ -95,7 +95,7 @@ Stealth mode separates pure domain logic from IntelliJ editor glue:
   - `StealthPromptPlanner` computes `PromptDeletionPlan` for `PromptCommentHandling.MANUAL_DELETE` vs `PromptCommentHandling.AUTO_DELETE` and formats the stealth buffer (`formatStealthBufferText`) to avoid unwanted leading blank lines or duplicated indentation.
   - `StealthSessionCore` tracks `StealthSessionPhase` (`IDLE`, `GENERATING`, `READY`), `originOffset`, `trackedOffset`, `isBypassed`, `shouldInterceptTyping(caretOffset, hasSelection)`, `nextStealthChar(...)`, `flushRemaining()`, and `onExternalDeletion(...)` (stepping the buffer index back on Backspace inside the typed stealth prefix).
 - **IDE Integration (`StealthSessionManager`, handlers, widget)**:
-  - `StealthSessionManager` stores per-editor sessions keyed by `Editor`, maintains `RangeMarker`s (`originMarker` and `trackedMarker`) synchronized with `StealthSessionCore`, and listens to `DocumentListener` changes so edits elsewhere in the file shift the tracked markers automatically.
+  - `StealthSessionManager` stores per-editor sessions keyed by `Editor`, maintains `RangeMarker`s (`originMarker` and `insertionMarker`) synchronized with `StealthSessionCore`, and listens to `DocumentListener` changes so edits elsewhere in the file shift the tracked markers automatically.
   - `StealthTypedHandler` (`TypedHandlerDelegate`, `order="first"`) and `StealthEnterHandler` (`EnterHandlerDelegate`, `order="first"`) intercept printable keys and Enter when `caretOffset == trackedOffset`, `!isBypassed`, and `!hasSelection`, inserting the next buffer character via `WriteCommandAction`.
 
 ---
